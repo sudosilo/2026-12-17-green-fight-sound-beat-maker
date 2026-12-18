@@ -61,7 +61,7 @@ dialog h2{margin:0 0 10px;font-size:18px}dialog p{margin:0 0 11px;line-height:1.
 </head>
 <body>
 <div id="app">
-  <header><h1>Hit Board <small>v3, 48 sounds</small></h1><button id="bandBtn">Join band</button><button id="info" aria-label="How it works">i</button></header>
+  <header><h1>Hit Board <small>v4, 48 sounds</small></h1><button id="bandBtn">Join band</button><button id="info" aria-label="How it works">i</button></header>
   <div id="banks" role="group" aria-label="Sound banks"></div>
   <div id="pads"></div>
   <div id="edit">
@@ -510,6 +510,15 @@ $("joinForm").onsubmit = e => { e.preventDefault(); if (room) leave(); else join
 $("groove").onchange = e => send("transport", { action: "groove", groove: e.target.value });
 document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx) { ctx.resume(); if (loop.playing) aim(); } });
 draw(); drawBar();
+
+/* GREEN PHONE EDIT: browsers can keep an old saved copy of this page. Each time it opens, it fetches the live page,
+   replaces the saved copy, and reloads itself once when the live version number is higher. Raise VERSION with every update. */
+const VERSION = 4;
+if (!LOCAL && location.protocol === "https:") fetch(location.pathname, { cache: "reload" }).then(r => r.ok ? r.text() : "").then(t => {
+  const live = Number((t.match(/const VERSION = (\d+);/) || [])[1]) || 0;
+  let tried = 0; try { tried = Number(sessionStorage.getItem("hitboard-tried")) || 0; } catch (e) {}
+  if (live > VERSION && tried < live && !ctx) { try { sessionStorage.setItem("hitboard-tried", live); } catch (e) { return; } location.reload(); }
+}).catch(() => {});
 </script>
 </body>
 </html>
