@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light">
-<title>Hit Board</title>
-<!-- GREEN PHONE EDIT: soundboard for music, plays in time with a Stompbox Lab room -->
+<title>Fight Sound Beat Maker</title>
+<!-- GREEN PHONE EDIT: makes looping beats from fight, weapon and action sounds, plays in time with a Stompbox Lab room -->
 <style>
 :root{color-scheme:only light;--bg:#f4f1ea;--card:#fffdf8;--ink:#26231d;--mute:#6f695d;--line:#d8d1c2;--go:#c8401f;--goText:#fff;
 --hit:#f3c9b8;--drum:#c9dcef;--fx:#d5e6c3;--sel:#26231d}
@@ -61,7 +61,7 @@ dialog h2{margin:0 0 10px;font-size:18px}dialog p{margin:0 0 11px;line-height:1.
 </head>
 <body>
 <div id="app">
-  <header><h1>Hit Board <small>v4, 48 sounds</small></h1><button id="bandBtn">Join band</button><button id="info" aria-label="How it works">i</button></header>
+  <header><h1>Fight Sound Beat Maker <small>v5, 48 sounds</small></h1><button id="bandBtn">Join band</button><button id="info" aria-label="How it works">i</button></header>
   <div id="banks" role="group" aria-label="Sound banks"></div>
   <div id="pads"></div>
   <div id="edit">
@@ -91,7 +91,7 @@ dialog h2{margin:0 0 10px;font-size:18px}dialog p{margin:0 0 11px;line-height:1.
   <p>Action, Weapons and Fight each hold 16 pads. All three play together in the loop, and a red dot marks a bank that has a beat in it.</p>
   <p>Press Play to run the loop. Press Record and tap along, and each tap lands on the nearest step.</p>
   <p>Minus and plus change the pitch of the selected pad, and the slider changes its volume.</p>
-  <p>Join band connects to a Stompbox Lab room. Type the same room code on each phone. The band then sets the tempo and the bar lines, and every Hit Board in the room shares one beat.</p>
+  <p>Join band connects to a Stompbox Lab room. Type the same room code on each phone. The band then sets the tempo and the bar lines, and every Fight Sound Beat Maker in the room shares one beat.</p>
   <button data-close>Close</button>
 </dialog>
 
@@ -267,10 +267,11 @@ root.GreenSounds = {
 </script>
 <script>
 "use strict";
-/* GREEN PHONE EDIT: Hit Board v3. The sounds are inside this page. Opens on the action bank. Sound unlocks when a finger lifts,
+/* GREEN PHONE EDIT: Fight Sound Beat Maker v3. The sounds are inside this page. Opens on the action bank. Sound unlocks when a finger lifts,
    because phones do not allow it on finger down. */
-/* GREEN PHONE EDIT: Hit Board v2, three banks of pads. Every bank plays in the loop, whichever one is showing. */
+/* GREEN PHONE EDIT: Fight Sound Beat Maker v2, three banks of pads. Every bank plays in the loop, whichever one is showing. */
 const $ = id => document.getElementById(id);
+/* GREEN PHONE EDIT: the hitboard keys keep their old spelling so saved beats carry over */
 const APP = "hitboard", SCHEMA = 1, LOOK = 240;
 const params = new URLSearchParams(location.search);
 const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
@@ -513,7 +514,7 @@ draw(); drawBar();
 
 /* GREEN PHONE EDIT: browsers can keep an old saved copy of this page. Each time it opens, it fetches the live page,
    replaces the saved copy, and reloads itself once when the live version number is higher. Raise VERSION with every update. */
-const VERSION = 4;
+const VERSION = 5;
 if (!LOCAL && location.protocol === "https:") fetch(location.pathname, { cache: "reload" }).then(r => r.ok ? r.text() : "").then(t => {
   const live = Number((t.match(/const VERSION = (\d+);/) || [])[1]) || 0;
   let tried = 0; try { tried = Number(sessionStorage.getItem("hitboard-tried")) || 0; } catch (e) {}
