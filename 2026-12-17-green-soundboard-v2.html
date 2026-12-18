@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<title>Hit Board</title>
+<!-- GREEN PHONE EDIT: soundboard for music, plays in time with a Stompbox Lab room -->
+<style>
+:root{color-scheme:only light;--bg:#f4f1ea;--card:#fffdf8;--ink:#26231d;--mute:#6f695d;--line:#d8d1c2;--go:#c8401f;--goText:#fff;
+--hit:#f3c9b8;--drum:#c9dcef;--fx:#d5e6c3;--sel:#26231d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:500 15px/1.25 system-ui,sans-serif;overscroll-behavior:none}
+button,input,select{font:inherit;color:inherit}
+button{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:42px;padding:0 13px;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #2b6cb0;outline-offset:1px}
+#app{height:100dvh;max-width:560px;margin:0 auto;display:flex;flex-direction:column;gap:9px;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;gap:8px}
+h1{font-size:20px;font-weight:750;letter-spacing:-.02em;margin:0;flex:1}
+#info{width:42px;padding:0;color:#8b8577;border-color:transparent;background:none;font-family:Georgia,serif;font-style:italic;font-size:20px}
+#bandBtn[data-live="1"]{background:#e2efd3;border-color:#a9c48a}
+#banks{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+#banks button{min-height:38px;padding:0 4px;font-weight:650}
+#banks button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink);color:#fff}
+#banks .has::after{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--go);margin-left:7px;vertical-align:middle}
+.pad[hidden]{display:none}
+.pad.weapon{background:#e0d3ee}.pad.act{background:#f2dfa6}
+#pads{flex:1;min-height:0;display:grid;grid-template-columns:repeat(4,1fr);grid-template-rows:repeat(4,1fr);gap:7px}
+.pad{position:relative;min-height:0;padding:7px 5px;border-radius:12px;font-weight:650;font-size:14px;touch-action:none;border:2px solid transparent;display:flex;align-items:flex-end;justify-content:flex-start;text-align:left;line-height:1.1}
+.pad.hit{background:var(--hit)}.pad.drum{background:var(--drum)}.pad.fx{background:var(--fx)}
+.pad[aria-pressed="true"]{border-color:var(--sel)}
+.pad i{position:absolute;top:8px;left:7px;right:7px;display:grid;grid-template-columns:repeat(16,1fr);gap:1px;height:5px}
+.pad i b{background:rgba(38,35,29,.14);border-radius:1px}.pad i b.on{background:var(--ink)}
+.pad.lit{filter:brightness(.82)}
+#edit{display:flex;align-items:center;gap:7px}
+#edit strong{flex:1;min-width:0;line-height:1.1;font-size:14px}
+#edit .p{width:42px;padding:0;font-size:20px}
+#pit{width:30px;text-align:center;font-variant-numeric:tabular-nums}
+#vol{width:74px;accent-color:var(--go);height:42px;margin:0}
+#steps{display:grid;grid-template-columns:repeat(8,1fr);gap:6px}
+.st{min-height:40px;padding:0;background:var(--card)}
+.st.q{background:#e9e3d5}.st.on{background:var(--ink);border-color:var(--ink)}
+.st.now{box-shadow:0 0 0 3px var(--go)}
+#bar{display:flex;gap:7px;align-items:center}
+#play{flex:1;min-height:50px;background:var(--go);color:var(--goText);border-color:var(--go);font-weight:700}
+#rec{min-height:50px}#rec[aria-pressed="true"]{background:#fbe0d8;border-color:var(--go);color:#8f2a12;font-weight:700}
+#tempoBox{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:var(--card);height:50px}
+#tempoBox button{border:0;background:none;width:38px;padding:0;font-size:20px;min-height:48px}
+#tempo{width:38px;text-align:center;font-variant-numeric:tabular-nums}
+dialog{border:1px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);padding:18px;width:min(92vw,420px);max-height:88dvh;overflow:auto}
+dialog::backdrop{background:rgba(60,52,38,.35)}
+dialog h2{margin:0 0 10px;font-size:18px}dialog p{margin:0 0 11px;line-height:1.42}
+.row{display:flex;gap:8px;margin-bottom:12px;align-items:center}
+.row input[type=text],.row select{flex:1;min-width:0;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 11px;background:#fff;font-size:16px}
+.row label{flex:1}.row input[type=checkbox]{width:24px;height:24px;accent-color:var(--go)}
+#status{color:var(--mute)}
+.main{background:var(--go);color:#fff;border-color:var(--go);font-weight:700}
+@media(max-height:640px){.st{min-height:33px}#app{gap:6px}.pad{font-size:13px}}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><h1>Hit Board</h1><button id="bandBtn">Join band</button><button id="info" aria-label="How it works">i</button></header>
+  <div id="banks" role="group" aria-label="Sound banks"></div>
+  <div id="pads"></div>
+  <div id="edit">
+    <strong id="name"></strong>
+    <button class="p" id="down" aria-label="Pitch down">&minus;</button><span id="pit" aria-live="polite">0</span><button class="p" id="up" aria-label="Pitch up">+</button>
+    <input type="range" id="vol" min="0" max="100" aria-label="Pad volume">
+    <button id="clear">Clear</button>
+  </div>
+  <div id="steps"></div>
+  <div id="bar">
+    <button id="play">Play</button><button id="rec" aria-pressed="false">Record</button>
+    <div id="tempoBox"><button id="slow" aria-label="Slower">&minus;</button><span id="tempo">100</span><button id="fast" aria-label="Faster">+</button></div>
+  </div>
+</div>
+
+<dialog id="band">
+  <h2>Stompbox band</h2>
+  <p id="status">Not in a room.</p>
+  <form class="row" id="joinForm"><input type="text" id="room" placeholder="Room code" aria-label="Room code" autocomplete="off" autocapitalize="none" maxlength="24"><button class="main" id="join">Join</button></form>
+  <div class="row" id="grooveRow" hidden><label for="groove">Band groove</label><select id="groove"></select></div>
+  <div class="row"><label for="follow">Notes from the band play the selected pad</label><input type="checkbox" id="follow"></div>
+  <button data-close>Close</button>
+</dialog>
+<dialog id="help">
+  <h2>How it works</h2>
+  <p>Tap a pad to play it. That pad is now selected, and the 16 buttons under the pads are its beat for one bar.</p>
+  <p>Fight, Weapons and Action each hold 16 pads. All three play together in the loop, and a red dot marks a bank that has a beat in it.</p>
+  <p>Press Play to run the loop. Press Record and tap along, and each tap lands on the nearest step.</p>
+  <p>Minus and plus change the pitch of the selected pad, and the slider changes its volume.</p>
+  <p>Join band connects to a Stompbox Lab room. Type the same room code on each phone. The band then sets the tempo and the bar lines, and every Hit Board in the room shares one beat.</p>
+  <button data-close>Close</button>
+</dialog>
+
+<script src="2026-12-17-green-sounds-v2.js"></script>
+<script>
+"use strict";
+/* GREEN PHONE EDIT: Hit Board v2, three banks of pads. Every bank plays in the loop, whichever one is showing. */
+const $ = id => document.getElementById(id);
+const APP = "hitboard", SCHEMA = 1, LOOK = 240;
+const params = new URLSearchParams(location.search);
+const LOCAL = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+const SERVER = LOCAL && params.get("port") ? "ws://localhost:" + parseInt(params.get("port"), 10) : "wss://stompbox-lab-api-production.up.railway.app";
+const KIND = { hit: ["punch", "punch-heavy", "kick", "roundhouse", "slap", "block", "body-fall", "whoosh"], drum: ["bass-drum", "snare", "hat", "open-hat"] };
+const PADS = GreenSounds.list.map(s => Object.assign({ kind: KIND.hit.includes(s.name) ? "hit" : KIND.drum.includes(s.name) ? "drum" : s.bank === "Weapons" ? "weapon" : s.bank === "Action" ? "act" : "fx" }, s));
+const byName = {}; PADS.forEach(p => byName[p.name] = p);
+function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) {} return null; }
+const clampN = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };
+
+/* ---------- board ---------- */
+const DEMO = { "bass-drum": "x.....x...x.....", "punch": "....x.......x...", "hat": "x.x.x.x.x.x.x.x.", "kick": ".......x......x.", "block": "..........x....x" };
+function cleanPad(p, name) {
+  p = p && typeof p === "object" ? p : {};
+  const s = typeof p.s === "string" && /^[x.]{16}$/.test(p.s) ? p.s : "................";
+  return { s: s, p: Math.round(clampN(p.p, -24, 24, 0)), v: clampN(p.v, 0, 1, name === "hat" || name === "open-hat" ? .55 : .85) };
+}
+function makeBoard(src) { const b = {}; PADS.forEach(p => b[p.name] = cleanPad(src && src[p.name], p.name)); return b; }
+function readSaved() { try { return JSON.parse(store("hitboard-board")); } catch (e) { return null; } }
+function demo() { const o = {}; Object.keys(DEMO).forEach(k => o[k] = { s: DEMO[k] }); return o; }
+let board = makeBoard(readSaved() || demo()), solo = null, selected = "punch", bank = "Fight", recording = false;
+function keep() { if (!solo) store("hitboard-board", JSON.stringify(board)); }
+function changed(name) { draw(); keep(); queueChange(name); }
+
+/* ---------- time ---------- */
+const local = () => performance.timeOrigin + performance.now();
+let offset = 0, bestRtt = Infinity;
+let own = { playing: false, tempo: 100, epoch: 0, barOffset: 0, pending: null }, loop = own;
+const now = () => local() + (loop === own ? 0 : offset);
+const barMs = t => 240000 / t;
+const pendAt = s => s.epoch + (s.pending.atBar - s.barOffset) * barMs(s.tempo);
+function barTime(s, b) { return s.pending && b >= s.pending.atBar ? pendAt(s) + (b - s.pending.atBar) * barMs(s.pending.tempo) : s.epoch + (b - s.barOffset) * barMs(s.tempo); }
+function barAt(s, t) { if (s.pending && t >= pendAt(s)) return s.pending.atBar + Math.floor((t - pendAt(s)) / barMs(s.pending.tempo)); return s.barOffset + Math.floor((t - s.epoch) / barMs(s.tempo)); }
+const tempoAt = (s, b) => s.pending && b >= s.pending.atBar ? s.pending.tempo : s.tempo;
+function stepTime(s, n) { const b = Math.floor(n / 16); return barTime(s, b) + (n - b * 16) * barMs(tempoAt(s, b)) / 16; }
+function stepAt(s, t) { const b = barAt(s, t); return b * 16 + Math.floor((t - barTime(s, b)) / (barMs(tempoAt(s, b)) / 16) + 1e-6); }
+
+/* ---------- sound ---------- */
+let ctx = null, bus = null;
+function wake() {
+  if (!ctx) {
+    ctx = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: "interactive" });
+    const c = ctx.createDynamicsCompressor(); c.threshold.value = -12; c.ratio.value = 6; c.attack.value = .003; c.release.value = .12;
+    bus = ctx.createGain(); bus.gain.value = .85; bus.connect(c); c.connect(ctx.destination);
+  }
+  if (ctx.state !== "running") ctx.resume();
+}
+function sound(name, when, pitch, vol) { if (ctx) GreenSounds.play(ctx, name, { dest: bus, when: when, pitch: pitch, vol: vol }); }
+const lit = {};
+function flash(name) { const el = padEls[name]; if (!el) return; el.classList.add("lit"); clearTimeout(lit[name]); lit[name] = setTimeout(() => el.classList.remove("lit"), 110); }
+
+function hit(name) {
+  wake(); const p = board[name];
+  sound(name, 0, p.p, p.v); flash(name); sendNote(name, now());
+  if (selected !== name) { selected = name; draw(); }
+  if (recording && loop.playing) {
+    const t = now(), n = stepAt(loop, t), near = t - stepTime(loop, n) > stepTime(loop, n + 1) - t ? n + 1 : n;
+    if (near >= 0) { const i = ((near % 16) + 16) % 16; if (near >= next) skip = name + near; if (p.s[i] !== "x") { p.s = p.s.slice(0, i) + "x" + p.s.slice(i + 1); changed(name); } }
+  }
+}
+
+/* ---------- loop player ---------- */
+let next = 0, skip = "", sentIn = 0, sentSec = 0;
+function aim() { next = Math.max(loop.barOffset * 16, stepAt(loop, now()) + 1); }
+function tick() {
+  if (!loop.playing || !ctx) return;
+  const t = now();
+  if (stepTime(loop, next) < t - 200) aim();
+  for (let guard = 0; guard < 16; guard++) {
+    const at = stepTime(loop, next);
+    if (at > t + LOOK) break;
+    const i = next % 16, when = ctx.currentTime + (at - t) / 1000 - (ctx.outputLatency || 0);
+    PADS.forEach(d => {
+      const p = board[d.name];
+      if (p.s[i] !== "x" || skip === d.name + next) return;
+      sound(d.name, when - d.lead, p.p, p.v);
+      setTimeout(flash, Math.max(0, at - t), d.name);
+      if (seat === 0) sendNote(d.name, at, true);
+    });
+    next++;
+  }
+  if (loop === own && own.pending && t >= pendAt(own)) { const q = own.pending, e = pendAt(own); own.epoch = e; own.barOffset = q.atBar; own.tempo = q.tempo; own.pending = null; }
+}
+setInterval(tick, 30);
+
+function play() {
+  wake();
+  if (loop !== own) { if (loop.playing) send("transport", { action: "stop" }); else { send("beat"); send("transport", { action: "start" }); } return; }
+  own.playing = !own.playing;
+  if (own.playing) { own.epoch = local() + 80; own.barOffset = 0; own.pending = null; next = 0; }
+  drawBar();
+}
+let tempoTimer = null, wanted = 0;
+function tempo(d) {
+  const cur = wanted || (loop.pending ? loop.pending.tempo : loop.tempo), t = Math.round(clampN(cur + d, 50, 200, 100));
+  $("tempo").textContent = t; wanted = t;
+  clearTimeout(tempoTimer);
+  tempoTimer = setTimeout(() => {
+    wanted = 0;
+    if (loop !== own) { send("transport", { action: "tempo", tempo: t }); return; }
+    if (own.playing) own.pending = { atBar: barAt(own, local() + LOOK + 60) + 1, tempo: t }; else own.tempo = t;
+    drawBar();
+  }, 250);
+}
+
+/* ---------- Stompbox Lab room ---------- */
+let ws = null, room = "", state = "off", retry = 0, retryTimer = null, seq = 0, seat = 0, phones = 0, gotBoard = false, pings = [], shareTimer = null;
+const device = (() => { let d = store("hitboard-device"); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : Array.from({ length: 32 }, () => Math.floor(Math.random() * 16).toString(16)).join(""); store("hitboard-device", d); } return d; })();
+function send(type, extra) { if (!ws || ws.readyState !== 1) return false; ws.send(JSON.stringify(Object.assign({ type: type, app: APP, schema: SCHEMA, room: room, device: device, seq: ++seq, ts: Date.now() }, extra))); return true; }
+/* The server drops messages past 80 a second, so loop notes stop at 40 and live taps at 60. */
+function sendNote(name, at, fromLoop) {
+  if (state !== "live") return;
+  const sec = Math.floor(Date.now() / 1000); if (sec !== sentSec) { sentSec = sec; sentIn = 0; }
+  if (sentIn >= (fromLoop ? 40 : 60)) return;
+  sentIn++; const p = board[name];
+  send("show-note", { n: Math.min(127, Math.max(0, byName[name].note + p.p)), v: Math.max(1, Math.round(p.v * 127)), at: Math.round(at), patch: name.replace(/[^a-z]/g, "").slice(0, 12) });
+}
+const dirty = new Set(); let dirtyTimer = null;
+function queueChange(name) {
+  if (!room) return;
+  dirty.add(name);
+  if (!dirtyTimer) dirtyTimer = setTimeout(() => { dirtyTimer = null; if (state === "live") dirty.forEach(n => send("change", { path: "pad." + n, value: board[n] })); dirty.clear(); }, 60);
+}
+function ping(count) { pings.forEach(clearTimeout); pings = []; bestRtt = Infinity; for (let i = 0; i < count; i++) pings.push(setTimeout(() => { if (ws && ws.readyState === 1) ws.send(JSON.stringify({ type: "ping", t0: local() })); }, i * 150)); }
+function receive(text, sock) {
+  let m; try { m = JSON.parse(text); } catch (e) { return; }
+  if (!m || ws !== sock) return;
+  if (m.type === "pong") {
+    const t3 = local(), rtt = t3 - m.t0;
+    if (rtt >= 0 && typeof m.t1 === "number" && rtt < bestRtt) { bestRtt = rtt; offset = m.t1 + rtt / 2 - t3; }
+  } else if (m.type === "loop" && m.state) {
+    const was = loop, s = m.state, moved = was.epoch !== s.epoch || was.playing !== s.playing || was === own;
+    if (!Number.isFinite(s.tempo) || !Number.isFinite(s.epoch)) return;
+    if (bestRtt === Infinity && Number.isFinite(m.now)) offset = m.now - local();
+    own.playing = false; loop = s; phones = m.phones || 1;
+    /* A tempo change that already landed moves epoch but not the beat, so the place in the loop is kept. */
+    if (moved && !(was !== own && was.playing && s.playing && Math.abs(stepTime(s, next) - stepTime(was, next)) < 5)) { next = s.barOffset * 16; if (stepTime(s, next) < now()) aim(); }
+    if (m.auth) state = "this server wants a sign in";
+    if (Array.isArray(m.grooves)) grooves(m.grooves, (s.pending || s).groove);
+    if (s.playing && !was.playing) beat();
+    drawBar();
+  } else if (m.type === "seat") seat = m.seat || 0;
+  else if (m.type === "roster" && Array.isArray(m.phones)) { phones = m.phones.length; drawBand(); }
+  else if (m.type === "snapshot" && m.state) { gotBoard = true; board = makeBoard(m.state); draw(); }
+  else if (m.type === "change" && typeof m.path === "string" && m.path.startsWith("pad.") && byName[m.path.slice(4)] && m.device !== device) { const n = m.path.slice(4); board[n] = cleanPad(m.value, n); draw(); }
+  else if (m.type === "request") send("snapshot", { state: board });
+  else if (m.type === "show-note" && m.from !== APP && $("follow").checked && ctx) {
+    const wait = clampN(m.at - now(), 0, 3000, 0), p = board[selected], name = selected;
+    sound(name, ctx.currentTime + wait / 1000, p.p + clampN(m.n - 60, -36, 36, 0), p.v * clampN(m.v, 1, 127, 100) / 127);
+    setTimeout(flash, wait, name);
+  }
+}
+function beat() { if (state === "live" && loop !== own && loop.playing) send("beat"); }
+setInterval(beat, 8000);
+setInterval(() => { if (state === "live") ping(4); }, 30000);
+function connect() {
+  clearTimeout(retryTimer); clearTimeout(shareTimer);
+  if (ws) { const o = ws; ws = null; o.close(); }
+  if (!room) return;
+  state = "connecting"; gotBoard = false; drawBand();
+  const sock = ws = new WebSocket(SERVER + "?app=" + APP + "&room=" + encodeURIComponent(room) + "&device=" + encodeURIComponent(device));
+  sock.onopen = () => {
+    if (ws !== sock) return;
+    retry = 0; state = "live"; ping(8); send("hello"); drawBand();
+    /* An empty room gets this phone's beat. */
+    shareTimer = setTimeout(() => { if (!gotBoard && ws === sock) send("snapshot", { state: board }); }, 1500);
+  };
+  sock.onmessage = e => receive(e.data, sock);
+  sock.onerror = () => sock.close();
+  sock.onclose = e => {
+    if (ws !== sock) return;
+    ws = null; state = e.reason === "room full" ? "room is full" : e.reason === "origin" ? "this page is not allowed by the server" : "reconnecting";
+    if (loop !== own) { own = { playing: false, tempo: loop.tempo, epoch: 0, barOffset: 0, pending: null }; loop = own; }
+    drawBand(); drawBar();
+    if (e.reason !== "origin") retryTimer = setTimeout(connect, Math.min(15000, 500 * Math.pow(2, retry++)));
+  };
+}
+function joinRoom(code) {
+  code = String(code || "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 24);
+  if (!code) { $("room").focus(); return; }
+  room = code; store("hitboard-room", code); if (!solo) solo = JSON.stringify(board);
+  wake(); connect();
+}
+function leave() {
+  const o = ws; ws = null; room = ""; state = "off"; seat = 0; clearTimeout(retryTimer); clearTimeout(shareTimer); if (o) o.close();
+  if (loop !== own) { own = { playing: false, tempo: loop.tempo, epoch: 0, barOffset: 0, pending: null }; loop = own; }
+  if (solo) { board = makeBoard(JSON.parse(solo)); solo = null; }
+  draw(); drawBand(); drawBar();
+}
+
+/* ---------- screen ---------- */
+const padEls = {}, stepEls = [], bankEls = {};
+[...new Set(PADS.map(p => p.bank))].forEach(n => { const b = document.createElement("button"); b.textContent = n; b.onclick = () => { bank = n; if (byName[selected].bank !== n) selected = PADS.find(p => p.bank === n).name; draw(); }; bankEls[n] = b; $("banks").appendChild(b); });
+PADS.forEach(p => {
+  const b = document.createElement("button"); b.className = "pad " + p.kind;
+  const dots = document.createElement("i"); dots.setAttribute("aria-hidden", "true"); for (let i = 0; i < 16; i++) dots.appendChild(document.createElement("b"));
+  b.append(dots, p.label); padEls[p.name] = b; $("pads").appendChild(b);
+  b.addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); hit(p.name); });
+  b.addEventListener("click", e => { if (e.detail === 0) hit(p.name); });
+  b.addEventListener("contextmenu", e => e.preventDefault());
+});
+for (let i = 0; i < 16; i++) {
+  const b = document.createElement("button"); b.className = "st" + (i % 4 ? "" : " q"); b.setAttribute("aria-label", "Step " + (i + 1));
+  b.onclick = () => { wake(); const p = board[selected]; p.s = p.s.slice(0, i) + (p.s[i] === "x" ? "." : "x") + p.s.slice(i + 1); changed(selected); };
+  stepEls.push(b); $("steps").appendChild(b);
+}
+function draw() {
+  Object.keys(bankEls).forEach(n => { bankEls[n].setAttribute("aria-pressed", n === bank); bankEls[n].classList.toggle("has", PADS.some(p => p.bank === n && board[p.name].s.includes("x"))); });
+  PADS.forEach(d => { const el = padEls[d.name], s = board[d.name].s; el.hidden = d.bank !== bank; el.setAttribute("aria-pressed", d.name === selected); const k = el.firstChild.children; for (let i = 0; i < 16; i++) k[i].className = s[i] === "x" ? "on" : ""; });
+  const p = board[selected];
+  $("name").textContent = byName[selected].label; $("pit").textContent = p.p > 0 ? "+" + p.p : p.p; $("vol").value = Math.round(p.v * 100);
+  stepEls.forEach((el, i) => { el.classList.toggle("on", p.s[i] === "x"); el.setAttribute("aria-pressed", p.s[i] === "x"); });
+}
+function drawBar() { $("play").textContent = loop.playing ? "Stop" : "Play"; if (!wanted) $("tempo").textContent = (loop.pending || loop).tempo; drawBand(); }
+function drawBand() {
+  const live = state === "live";
+  $("bandBtn").textContent = room ? (live ? "Room " + room.slice(0, 10) : state === "connecting" ? "Connecting" : "Offline") : "Join band"; $("bandBtn").dataset.live = live ? 1 : 0;
+  $("status").textContent = !room ? "Not in a room." : live ? "In room " + room + " with " + phones + (phones === 1 ? " phone." : " phones.") + (loop.playing ? " The band is playing." : " The band is stopped.") : "Room " + room + ": " + state + ".";
+  $("join").textContent = room ? "Leave" : "Join"; $("room").disabled = !!room; $("grooveRow").hidden = !live;
+}
+let grooveSig = "";
+function grooves(list, cur) { const sig = list.join("|"), el = $("groove"); if (sig !== grooveSig) { grooveSig = sig; el.replaceChildren(...list.map(g => new Option(g, g))); } el.value = cur; }
+let shown = -1;
+(function frame() { const n = loop.playing && ctx ? stepAt(loop, now()) : -1, i = n >= loop.barOffset * 16 ? n % 16 : -1; if (i !== shown) { if (stepEls[shown]) stepEls[shown].classList.remove("now"); if (stepEls[i]) stepEls[i].classList.add("now"); shown = i; } requestAnimationFrame(frame); })();
+
+$("up").onclick = () => pitch(1); $("down").onclick = () => pitch(-1);
+function pitch(d) { wake(); const p = board[selected]; p.p = clampN(p.p + d, -24, 24, 0); changed(selected); if (!loop.playing) sound(selected, 0, p.p, p.v); }
+$("vol").oninput = e => { board[selected].v = e.target.value / 100; keep(); queueChange(selected); };
+$("clear").onclick = () => { board[selected].s = "................"; changed(selected); };
+$("play").onclick = play; $("slow").onclick = () => tempo(-2); $("fast").onclick = () => tempo(2);
+$("rec").onclick = () => { recording = !recording; $("rec").setAttribute("aria-pressed", recording); if (recording && !loop.playing) play(); };
+$("bandBtn").onclick = () => { if (!room) $("room").value = store("hitboard-room") || ""; drawBand(); $("band").showModal(); };
+$("info").onclick = () => $("help").showModal();
+document.querySelectorAll("[data-close]").forEach(b => b.onclick = () => b.closest("dialog").close());
+$("joinForm").onsubmit = e => { e.preventDefault(); if (room) leave(); else joinRoom($("room").value); };
+$("groove").onchange = e => send("transport", { action: "groove", groove: e.target.value });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ctx) { ctx.resume(); if (loop.playing) aim(); } });
+draw(); drawBar();
+</script>
+</body>
+</html>
