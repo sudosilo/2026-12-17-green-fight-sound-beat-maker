@@ -6,8 +6,6 @@ It has banks of weapon and action sounds made in the browser, ten jungle and dru
 
 Live at sudosilo.github.io/2026-12-17-green-fight-sound-beat-maker/2026-12-17-green-fight-sound-beat-maker.html
 
-This app is checked every morning by Control Troll.
-
 Latest change. Created the Hit Board soundboard with 48 weapon and action sounds, then renamed the app Fight Sound Beat Maker. Added ten jungle and drum and bass beats with four bar patterns, ghost hits, rolls and tuned steps. Added ten build and drop beats, shuffle, and saves numbered under the beat they came from.
 
 See CHANGELOG.md for the full history.
