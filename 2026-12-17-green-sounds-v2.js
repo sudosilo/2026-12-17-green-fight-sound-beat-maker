@@ -9,6 +9,7 @@
      GreenSounds.play(ctx, "kick", { pitch: -3, vol: 0.8, when: ctx.currentTime + 0.1, dest: someNode });
 
    pitch is in semitones, vol is 0 to 1, when is AudioContext time.
+   stretch spreads out or squeezes the hits inside a sound like the machine gun, 1 is normal.
    vary is how much each hit drifts in pitch so repeats do not sound copied, 0 turns it off.
    GreenSounds.names lists every sound, GreenSounds.list gives names with labels, banks and notes. */
 (function (root) {
@@ -44,7 +45,7 @@ function env(ctx, t, peak, attack, decay) {
 }
 /* a tone that can slide from f0 to f1 */
 function tone(v, o) {
-  const t = v.t + (o.at || 0), c = v.ctx, a = o.a || 0.001, os = c.createOscillator();
+  const t = v.t + (o.at || 0) * v.k, c = v.ctx, a = o.a || 0.001, os = c.createOscillator();
   os.type = o.type || "sine";
   os.frequency.setValueAtTime(o.f0 * v.r, t);
   if (o.f1) os.frequency.exponentialRampToValueAtTime(o.f1 * v.r, t + (o.slide || o.d));
@@ -56,7 +57,7 @@ function tone(v, o) {
 }
 /* filtered noise, the filter can slide too */
 function hiss(v, o) {
-  const t = v.t + (o.at || 0), c = v.ctx, a = o.a || 0.001, s = c.createBufferSource(), f = c.createBiquadFilter();
+  const t = v.t + (o.at || 0) * v.k, c = v.ctx, a = o.a || 0.001, s = c.createBufferSource(), f = c.createBiquadFilter();
   s.buffer = noise(c); s.loop = true;
   f.type = o.kind || "bandpass"; f.Q.value = o.q || 0.8;
   f.frequency.setValueAtTime(o.f0 * v.r, t);
@@ -93,7 +94,7 @@ function metal(v, f, d, g, at, parts) {
 }
 /* a short voice: a buzzing tone through two mouth shapes */
 function voice(v, o) {
-  const c = v.ctx, t = v.t + (o.at || 0), os = c.createOscillator(), g = env(c, t, o.g, 0.018, o.d);
+  const c = v.ctx, t = v.t + (o.at || 0) * v.k, os = c.createOscillator(), g = env(c, t, o.g, 0.018, o.d);
   os.type = "sawtooth"; os.frequency.setValueAtTime(o.f0 * v.r, t); os.frequency.exponentialRampToValueAtTime(o.f1 * v.r, t + o.d);
   o.mouth.forEach(m => { const f = c.createBiquadFilter(); f.type = "bandpass"; f.frequency.setValueAtTime(m[0], t); f.frequency.exponentialRampToValueAtTime(m[1], t + o.d); f.Q.value = 5; os.connect(f); f.connect(g); });
   g.connect(v.out); os.start(t); os.stop(t + o.d + 0.05); v.last(os, t + o.d);
@@ -142,13 +143,16 @@ Object.keys(SOUNDS).forEach(k => { SOUNDS[k].bank = "Fight"; });
 Object.keys(WEAPONS).forEach((k, i) => { SOUNDS[k] = Object.assign(WEAPONS[k], { bank: "Weapons", note: 73 + i }); });
 Object.keys(ACTION).forEach((k, i) => { SOUNDS[k] = Object.assign(ACTION[k], { bank: "Action", note: 89 + i }); });
 
+/* GREEN PHONE EDIT: seconds inside a sound that should fill one step, so its own hits land on the beat */
+const GRID = { "machine-gun": 0.075, "heartbeat": 0.1, "power-up": 0.11, "zap": 0.066, "shotgun": 0.0833, "reload": 0.0925 };
+
 function play(ctx, name, o) {
   const s = SOUNDS[name]; o = o || {};
   if (!s) return null;
   const vary = o.vary === undefined ? 0.25 : +o.vary;
   const out = ctx.createGain(), gain = ctx.createGain();
   const v = {
-    ctx: ctx, out: out, t: Math.max(ctx.currentTime, o.when || 0), end: 0, node: null,
+    ctx: ctx, out: out, k: +o.stretch || 1, t: Math.max(ctx.currentTime, o.when || 0), end: 0, node: null,
     r: Math.pow(2, ((+o.pitch || 0) + (Math.random() * 2 - 1) * vary) / 12),
     last: function (n, at) { if (at > v.end) { v.end = at; v.node = n; } }
   };
@@ -163,7 +167,7 @@ function play(ctx, name, o) {
 root.GreenSounds = {
   version: 2,
   names: Object.keys(SOUNDS),
-  list: Object.keys(SOUNDS).map(k => ({ name: k, label: SOUNDS[k].label, bank: SOUNDS[k].bank, note: SOUNDS[k].note, lead: SOUNDS[k].lead || 0 })),
+  list: Object.keys(SOUNDS).map(k => ({ name: k, label: SOUNDS[k].label, bank: SOUNDS[k].bank, note: SOUNDS[k].note, lead: SOUNDS[k].lead || 0, grid: GRID[k] || 0 })),
   play: play
 };
 })(typeof window !== "undefined" ? window : globalThis);
